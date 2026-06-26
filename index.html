@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>木工项目管理</title>
+<style>
+:root{
+  --bg:#f6f3ed;--card:#fffaf2;--ink:#1f1f1f;--muted:#6b6257;--line:#ded5c8;--accent:#2f2a24;
+  --soft:#eee5d8;--done:#d9ead3;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans CJK SC",Arial,sans-serif}
+header{position:sticky;top:0;z-index:10;background:rgba(246,243,237,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px 16px 10px}
+h1{margin:0;font-size:21px}
+.sub{font-size:13px;color:var(--muted);margin-top:4px}
+.tabs{display:flex;gap:8px;overflow:auto;padding:12px 0 0}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 12px;white-space:nowrap;font-size:14px}
+.tab.active{background:var(--accent);color:white;border-color:var(--accent)}
+main{max-width:980px;margin:0 auto;padding:14px 14px 90px}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+h2{font-size:18px;margin:0 0 10px}
+h3{font-size:16px;margin:14px 0 8px;color:#302b25}
+.row{display:flex;align-items:flex-start;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+input[type=checkbox]{width:23px;height:23px;flex:0 0 auto;accent-color:#2f2a24}
+.item-main{flex:1;min-width:0}
+.item-title{font-size:15.5px;line-height:1.35}
+.item-note{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.35}
+.badge{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 6px;margin-left:5px;color:#665c50;background:var(--soft)}
+.price{font-variant-numeric:tabular-nums;color:#4b4036}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.progress{height:11px;background:#e6ded3;border-radius:999px;overflow:hidden;margin:8px 0 4px}
+.fill{height:100%;background:var(--accent);width:0%;transition:.2s}
+.meta{font-size:13px;color:var(--muted)}
+.actions{position:fixed;bottom:0;left:0;right:0;background:rgba(246,243,237,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;overflow:auto}
+button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;font-size:14px;white-space:nowrap;color:var(--ink)}
+button.primary{background:var(--accent);color:white;border-color:var(--accent)}
+input.search{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:white;font-size:15px;margin-bottom:12px}
+textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:12px;padding:10px;background:white;font-size:14px;line-height:1.45}
+.small{font-size:12.5px;color:var(--muted);line-height:1.45}
+.done .item-title{text-decoration:line-through;color:#776e64}
+.kv{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border-bottom:0}
+</style>
+</head>
+<body>
+<header>
+  <h1>木工项目管理</h1>
+  <div class="sub">Shaker 首饰柜起步版｜离线可用｜勾选会自动保存到本机浏览器</div>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-panel="dashboard">总览</button>
+    <button class="tab" data-panel="tools">工具</button>
+    <button class="tab" data-panel="materials">耗材/木材</button>
+    <button class="tab" data-panel="hardware">五金</button>
+    <button class="tab" data-panel="project">首饰柜工序</button>
+    <button class="tab" data-panel="budget">预算</button>
+    <button class="tab" data-panel="notes">笔记</button>
+  </div>
+</header>
+
+<main>
+<section class="panel active" id="dashboard">
+  <div class="grid">
+    <div class="card"><h2>总体进度</h2><div class="progress"><div class="fill" id="overallFill"></div></div><div class="meta" id="overallMeta"></div></div>
+    <div class="card"><h2>预计采购预算</h2><div class="kv"><span>已勾选项目估算</span><b id="selectedBudget">$0</b></div><div class="kv"><span>全部清单估算</span><b id="totalBudget">$0</b></div><p class="small">价格是粗估，主要用于排序优先级，不等于最终成交价。</p></div>
+  </div>
+  <div class="card">
+    <h2>第一步建议</h2>
+    <p class="small">先只勾“最低可开工”：Ryoba 两用锯、No.4、凿子、组合角尺、划线规、F夹、木工胶、砂纸、硬蜡油、磨刀系统。等能做直角和准确线，再买开槽刨/肩刨。</p>
+  </div>
+</section>
+
+<section class="panel" id="tools">
+  <input class="search" placeholder="搜索工具，例如 no.4 / 开槽刨 / chisel" oninput="filterItems(this.value)">
+  <div class="card"><h2>第一批：最低可开工</h2>
+    <div data-item="tool_ryoba" data-price="35" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">日本两用锯 / Ryoba Saw <span class="badge">必买</span><span class="badge price">$25–45</span></div><div class="item-note">一面横切，一面纵切。先用一把两用锯即可。</div></div></div>
+    <div data-item="tool_no4" data-price="120" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">四号平刨 / No.4 Bench Plane <span class="badge">必买</span><span class="badge price">$80–180</span></div><div class="item-note">主力整平、修尺寸、修抽屉配合。比小刨更适合第一把刨。</div></div></div>
+    <div data-item="tool_chisels" data-price="70" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">木工凿 / Bench Chisels：6、12、18、25 mm <span class="badge">必买</span><span class="badge price">$40–100</span></div></div></div>
+    <div data-item="tool_mallet" data-price="25" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">木槌 / Wooden Mallet <span class="badge">必买</span><span class="badge price">$15–35</span></div></div></div>
+    <div data-item="tool_square" data-price="30" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">组合角尺 / Combination Square <span class="badge">必买</span><span class="badge price">$20–45</span></div></div></div>
+    <div data-item="tool_marking_gauge" data-price="35" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">划线规 / Marking Gauge <span class="badge">必买</span><span class="badge price">$20–50</span></div></div></div>
+    <div data-item="tool_fclamps" data-price="80" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">F夹 × 8 / F Clamps <span class="badge">必买</span><span class="badge price">$50–120</span></div></div></div>
+  </div>
+  <div class="card"><h2>磨刀系统</h2>
+    <div data-item="tool_honing_guide" data-price="20" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">导角器 / Honing Guide <span class="badge">必买</span><span class="badge price">$15–30</span></div></div></div>
+    <div data-item="tool_diamond" data-price="70" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">金刚石磨板 / Diamond Sharpening Plates <span class="badge">必买</span><span class="badge price">$50–100</span></div><div class="item-note">建议粗/细两面，先解决刨刀和凿子的锋利度。</div></div></div>
+    <div data-item="tool_strop" data-price="20" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">皮革磨刀板+抛光膏 / Strop + Compound <span class="badge">可选</span><span class="badge price">$15–30</span></div></div></div>
+  </div>
+  <div class="card"><h2>第二批：抽屉/槽/榫卯</h2>
+    <div data-item="tool_router_plane" data-price="130" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">开槽刨 / Router Plane <span class="badge">推荐</span><span class="badge price">$90–170</span></div><div class="item-note">清槽底、控制槽深、修榫肩。做首饰柜很有用。</div></div></div>
+    <div data-item="tool_card_scraper" data-price="12" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">刮刀 / Card Scraper <span class="badge">推荐</span><span class="badge price">$8–18</span></div></div></div>
+    <div data-item="tool_burnisher" data-price="25" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">刮刀压边器 / Burnisher <span class="badge">推荐</span><span class="badge price">$15–40</span></div></div></div>
+    <div data-item="tool_shoulder_plane" data-price="120" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">肩刨 / Shoulder Plane <span class="badge">后买</span><span class="badge price">$80–180</span></div></div></div>
+    <div data-item="tool_plow_plane" data-price="160" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">槽刨 / Plow Plane <span class="badge">后买</span><span class="badge price">$100–220</span></div><div class="item-note">专门开抽屉底槽、背板槽、门板槽。</div></div></div>
+  </div>
+</section>
+
+<section class="panel" id="materials">
+  <div class="card"><h2>木材</h2>
+    <div data-item="mat_cherry" data-price="180" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">樱桃木 / Cherry <span class="badge">推荐</span><span class="badge price">$120–250</span></div><div class="item-note">最适合 Shaker 首饰柜，颜色会逐渐变深。</div></div></div>
+    <div data-item="mat_plywood" data-price="40" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">薄胶合板 / Thin Plywood：背板、抽屉底 <span class="badge">推荐</span><span class="badge price">$25–60</span></div></div></div>
+    <div data-item="mat_practice" data-price="30" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">练习木料 / Pine or Poplar Practice Stock <span class="badge">建议</span><span class="badge price">$20–50</span></div></div></div>
+  </div>
+  <div class="card"><h2>耗材</h2>
+    <div data-item="mat_glue" data-price="10" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">木工胶 / Titebond Original <span class="badge">必买</span><span class="badge price">$8–15</span></div></div></div>
+    <div data-item="mat_sandpaper" data-price="25" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">砂纸 / Sandpaper：80、120、180、220、320 <span class="badge">必买</span><span class="badge price">$15–35</span></div></div></div>
+    <div data-item="mat_hardwax" data-price="55" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">硬蜡油 / Hardwax Oil：Osmo 或 Rubio <span class="badge">必买</span><span class="badge price">$35–75</span></div></div></div>
+    <div data-item="mat_tape" data-price="8" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">美纹纸 / Painter’s Tape <span class="badge">常用</span><span class="badge price">$5–12</span></div></div></div>
+    <div data-item="mat_cloth" data-price="10" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">无绒布+手套 / Lint-free Cloth + Gloves <span class="badge">常用</span><span class="badge price">$8–15</span></div></div></div>
+  </div>
+</section>
+
+<section class="panel" id="hardware">
+  <div class="card"><h2>首饰柜五金与内装</h2>
+    <div data-item="hw_hinges" data-price="25" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">黄铜合页 / Brass Hinges <span class="badge price">$15–40</span></div></div></div>
+    <div data-item="hw_mirrorstay" data-price="20" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">镜撑 / Mirror Stay <span class="badge price">$12–30</span></div></div></div>
+    <div data-item="hw_mirror" data-price="35" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">镜子 / Mirror <span class="badge price">$20–60</span></div></div></div>
+    <div data-item="hw_knobs" data-price="20" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">黄铜圆拉钮 / Brass Round Knobs <span class="badge price">$12–30</span></div></div></div>
+    <div data-item="hw_hooks" data-price="15" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">项链挂钩 / Necklace Hooks <span class="badge price">$8–25</span></div></div></div>
+    <div data-item="hw_ringtray" data-price="25" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">戒指绒条 / Ring Tray Inserts <span class="badge price">$15–40</span></div></div></div>
+    <div data-item="hw_flocking" data-price="25" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">抽屉植绒或绒布 / Drawer Flocking or Velvet Liner <span class="badge price">$15–40</span></div></div></div>
+    <div data-item="hw_catches" data-price="15" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">门吸/磁吸 / Brass Catch or Magnetic Catch <span class="badge price">$8–25</span></div></div></div>
+  </div>
+</section>
+
+<section class="panel" id="project">
+  <div class="card"><h2>Shaker 首饰柜制作工序</h2>
+    <h3>设计</h3>
+    <div data-item="p_measure" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">确定总尺寸：高度、宽度、深度</div></div></div>
+    <div data-item="p_drawings" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">画三视图：正面、侧面、爆炸图</div></div></div>
+    <div data-item="p_bom" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">列材料清单 / Cut List</div></div></div>
+    <h3>练习</h3>
+    <div data-item="p_saw_practice" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">练习锯直线：横切、纵切</div></div></div>
+    <div data-item="p_plane_practice" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">练习 No.4 刨平一块板</div></div></div>
+    <div data-item="p_chisel_practice" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">练习凿方孔和榫肩</div></div></div>
+    <h3>正式制作</h3>
+    <div data-item="p_milling" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">木料粗裁、刨直、刨平</div></div></div>
+    <div data-item="p_joinery" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">腿与柜体榫卯/连接结构</div></div></div>
+    <div data-item="p_drawers" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">制作三个抽屉：侧板、底板槽、面板</div></div></div>
+    <div data-item="p_doors" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">制作两侧门和内部项链挂钩区</div></div></div>
+    <div data-item="p_lid" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">制作翻盖镜面盖板和镜撑</div></div></div>
+    <div data-item="p_dryfit" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">全柜试装 / Dry Fit</div></div></div>
+    <div data-item="p_glueup" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">正式上胶组装</div></div></div>
+    <div data-item="p_finish" class="row"><input type="checkbox"><div class="item-main"><div class="item-title">刮刀/砂纸整理，硬蜡油表面处理</div></div></div>
+  </div>
+</section>
+
+<section class="panel" id="budget">
+  <div class="card">
+    <h2>预算说明</h2>
+    <p class="small">预算自动按清单里的中位估算相加。你勾选某项后，会计入“已勾选项目估算”。</p>
+    <div id="budgetList"></div>
+  </div>
+</section>
+
+<section class="panel" id="notes">
+  <div class="card">
+    <h2>项目笔记</h2>
+    <textarea id="notesBox" placeholder="例如：想做樱桃木，柜腿约总高 1/3，抽屉用拖底条，门内做项链挂钩……"></textarea>
+    <p class="small">笔记也会自动保存到本机浏览器。</p>
+  </div>
+  <div class="card">
+    <h2>长期保存建议</h2>
+    <p class="small">把这个 HTML 文件保存到 iCloud Drive / Google Drive / Dropbox。每次从同一个浏览器打开，勾选状态会保存在该设备的浏览器里。换设备时，使用“导出数据”，再到新设备“导入数据”。</p>
+  </div>
+</section>
+</main>
+
+<div class="actions">
+  <button class="primary" onclick="exportData()">导出数据</button>
+  <button onclick="document.getElementById('importFile').click()">导入数据</button>
+  <button onclick="copySelected()">复制已选</button>
+  <button onclick="clearChecks()">清空勾选</button>
+  <input id="importFile" type="file" accept="application/json" style="display:none" onchange="importData(event)">
+</div>
+
+<script>
+const KEY='woodworking_manager_v1';
+let state={checks:{},notes:''};
+const boxes=[...document.querySelectorAll('.row input[type=checkbox]')];
+const rows=[...document.querySelectorAll('.row')];
+
+function load(){
+  try{ state=JSON.parse(localStorage.getItem(KEY))||state }catch(e){}
+  boxes.forEach(b=>{
+    const id=b.closest('.row').dataset.item;
+    b.checked=!!state.checks[id];
+    b.closest('.row').classList.toggle('done',b.checked);
+  });
+  document.getElementById('notesBox').value=state.notes||'';
+  update();
+}
+function save(){
+  boxes.forEach(b=>{
+    const id=b.closest('.row').dataset.item;
+    state.checks[id]=b.checked;
+    b.closest('.row').classList.toggle('done',b.checked);
+  });
+  state.notes=document.getElementById('notesBox').value;
+  localStorage.setItem(KEY,JSON.stringify(state));
+  update();
+}
+function money(n){return '$'+Math.round(n).toLocaleString()}
+function update(){
+  const total=boxes.length, checked=boxes.filter(b=>b.checked).length;
+  document.getElementById('overallFill').style.width=(checked/total*100)+'%';
+  document.getElementById('overallMeta').textContent=`${checked} / ${total} 已完成`;
+  let selected=0, totalBudget=0;
+  rows.forEach(r=>{
+    const p=Number(r.dataset.price||0);
+    totalBudget+=p;
+    if(r.querySelector('input').checked) selected+=p;
+  });
+  document.getElementById('selectedBudget').textContent=money(selected);
+  document.getElementById('totalBudget').textContent=money(totalBudget);
+  const budgetRows=rows.filter(r=>r.dataset.price).map(r=>{
+    const t=r.querySelector('.item-title').innerText.replace(/\s+/g,' ');
+    const p=Number(r.dataset.price||0);
+    const ck=r.querySelector('input').checked?'✓':'';
+    return `<div class="kv"><span>${ck} ${t}</span><b>${money(p)}</b></div>`;
+  }).join('');
+  document.getElementById('budgetList').innerHTML=budgetRows;
+}
+boxes.forEach(b=>b.addEventListener('change',save));
+document.getElementById('notesBox').addEventListener('input',save);
+
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.panel).classList.add('active');
+    filterItems('');
+    const s=document.querySelector('.search'); if(s) s.value='';
+  });
+});
+
+function filterItems(q){
+  q=q.toLowerCase().trim();
+  rows.forEach(r=>{
+    r.style.display = !q || r.innerText.toLowerCase().includes(q) ? 'flex':'none';
+  });
+}
+function clearChecks(){
+  if(!confirm('确定清空所有勾选？笔记不会删除。')) return;
+  boxes.forEach(b=>b.checked=false);
+  save();
+}
+function copySelected(){
+  const text=rows.filter(r=>r.querySelector('input').checked)
+    .map(r=>'- '+r.querySelector('.item-title').innerText.replace(/\s+/g,' ').trim()).join('\n') || '未选择任何项目';
+  navigator.clipboard.writeText(text);
+  alert('已复制已选清单');
+}
+function exportData(){
+  save();
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='woodworking-checklist-data.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importData(e){
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      state=JSON.parse(reader.result);
+      localStorage.setItem(KEY,JSON.stringify(state));
+      load();
+      alert('导入完成');
+    }catch(err){ alert('导入失败：文件格式不对'); }
+  };
+  reader.readAsText(file);
+}
+load();
+</script>
+</body>
+</html>
